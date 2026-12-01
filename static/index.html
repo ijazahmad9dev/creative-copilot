@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creative Copilot</title>
+<style>
+  :root { --bg:#f7f6f3; --panel:#fff; --ink:#1f2933; --muted:#6b7280; --line:#e5e2db; --accent:#b5654a; --ok:#2f855a; --err:#c53030; --warn:#b7791f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181b; --panel:#1f2226; --ink:#e8e6e1; --muted:#9aa0a6; --line:#33373d; --accent:#e08a6d; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:16px; margin:0; } header .spacer { flex:1; }
+  .chip { font-size:12px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); white-space:nowrap; }
+  main { flex:1; display:grid; grid-template-columns:300px 1fr; min-height:0; }
+  aside { border-right:1px solid var(--line); background:var(--panel); padding:12px; overflow:auto; }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:14px 0 6px; }
+  #drop { border:1.5px dashed var(--line); border-radius:8px; padding:14px; text-align:center; color:var(--muted); cursor:pointer; }
+  #drop.over { border-color:var(--accent); color:var(--accent); }
+  .item { padding:8px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; font-size:13px; }
+  .item .name { font-weight:600; word-break:break-all; } .item .sub { color:var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:6px; }
+  .bar { height:4px; background:var(--line); border-radius:2px; margin-top:6px; overflow:hidden; } .bar > div { height:100%; background:var(--accent); transition:width .3s; }
+  .st-ready { color:var(--ok); } .st-failed { color:var(--err); } .st-processing,.st-queued { color:var(--warn); }
+  .conv { cursor:pointer; } .conv.active { border-color:var(--accent); }
+  #chat { display:flex; flex-direction:column; min-height:0; }
+  #msgs { flex:1; overflow:auto; padding:16px; }
+  .msg { max-width:860px; margin:0 auto 14px; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:var(--panel); }
+  .msg.user { background:var(--accent); color:#fff; border-color:var(--accent); margin-left:auto; max-width:640px; white-space:pre-wrap; }
+  .msg.assistant table { border-collapse:collapse; display:block; overflow-x:auto; } .msg.assistant th,.msg.assistant td { border:1px solid var(--line); padding:3px 8px; text-align:left; }
+  .msg.assistant p { margin:.4em 0; } .meta { margin-top:8px; font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .meta button { font-size:12px; } .msg.error { border-color:var(--err); color:var(--err); }
+  .empty { max-width:640px; margin:60px auto; color:var(--muted); text-align:center; } .empty ul { text-align:left; display:inline-block; }
+  form { display:flex; gap:8px; padding:12px 16px; border-top:1px solid var(--line); background:var(--panel); }
+  textarea { flex:1; resize:none; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--bg); color:var(--ink); font:inherit; max-height:140px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; } button:disabled { opacity:.5; cursor:default; }
+  dialog { width:min(1000px,94vw); height:86vh; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink); padding:0; }
+  dialog::backdrop { background:rgba(0,0,0,.4); } .dlg-head { display:flex; gap:10px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--panel); }
+  .dlg-body { padding:12px 16px; overflow:auto; height:calc(86vh - 56px); }
+  details.span { margin:4px 0 4px 14px; border-left:2px solid var(--line); padding-left:8px; } details.span > summary { cursor:pointer; list-style:none; }
+  .badge { display:inline-block; font-size:11px; padding:0 6px; border-radius:4px; background:var(--line); margin-right:6px; } .badge.llm { background:#c6e1ff; color:#0b3d75; } .badge.tool { background:#ffe3b3; color:#6b4300; }
+  .badge.node { background:#e4d9ff; color:#3b1d82; } .badge.retrieval,.badge.embedding { background:#cdeede; color:#0f5132; } .badge.error { background:#fecaca; color:#7f1d1d; }
+  pre { white-space:pre-wrap; word-break:break-word; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:8px; max-height:260px; overflow:auto; font-size:12px; margin:4px 0; }
+  .m { color:var(--muted); font-size:12px; margin-left:6px; }
+  @media (max-width: 800px) { main { grid-template-columns:1fr; } aside { max-height:34vh; border-right:0; border-bottom:1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Creative Copilot</h1>
+  <span class="chip" id="model"></span>
+  <span class="spacer"></span>
+  <span class="chip" id="convCost" title="Notional list-price cost of this conversation">conversation cost: -</span>
+  <button id="newChat">New chat</button>
+</header>
+<main>
+  <aside>
+    <h2>Upload material</h2>
+    <div id="drop">Drop a PDF, text, or video file<br>or click to choose<input id="file" type="file" hidden accept=".pdf,.txt,.md,.mp4,.mov,.webm,.mpeg,.mpg,.avi"></div>
+    <h2>Uploads</h2><div id="uploads"></div>
+    <h2>Conversations</h2><div id="convs"></div>
+  </aside>
+  <section id="chat">
+    <div id="msgs"></div>
+    <form id="form"><textarea id="input" rows="1" placeholder="Ask about your ads or your uploads..." autofocus></textarea><button class="primary" id="send">Send</button></form>
+  </section>
+</main>
+<dialog id="traceDlg"><div class="dlg-head"><strong id="traceTitle">Trace</strong><span id="traceTotals" class="m"></span><span style="flex:1"></span><button id="closeTrace">Close</button></div><div class="dlg-body" id="traceBody"></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n => '$' + (n || 0).toFixed(n >= 0.1 ? 3 : 5);
+let convId = null, busy = false;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { let d = await r.text(); try { d = JSON.parse(d).detail || d } catch {} throw new Error(typeof d === 'string' ? d : JSON.stringify(d)); }
+  return r.json();
+}
+// Model output is untrusted (it can echo uploaded text): always sanitize rendered markdown.
+function md(text) {
+  if (window.marked && window.DOMPurify) return DOMPurify.sanitize(marked.parse(text, {breaks: true}));
+  return '<p style="white-space:pre-wrap">' + esc(text) + '</p>';
+}
+
+// ---- uploads
+const drop = $('#drop'), fileInput = $('#file');
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); };
+fileInput.onchange = () => { if (fileInput.files[0]) upload(fileInput.files[0]); fileInput.value = ''; };
+async function upload(file) {
+  const fd = new FormData(); fd.append('file', file);
+  try { await api('/api/uploads', {method: 'POST', body: fd}); } catch (e) { alert('Upload failed: ' + e.message); }
+  loadUploads();
+}
+async function loadUploads() {
+  const list = await api('/api/uploads');
+  $('#uploads').innerHTML = list.map(u => `<div class="item"><div class="name">${esc(u.filename)}</div>
+    <div class="sub"><span class="st-${u.status}">${u.status}${u.status === 'processing' ? ' - ' + esc(u.stage) : ''}</span><span>${u.kind}${u.status === 'ready' ? ', ' + u.chunk_count + ' passages' : ''}</span></div>
+    ${u.status === 'processing' || u.status === 'queued' ? `<div class="bar"><div style="width:${u.progress}%"></div></div>` : ''}
+    ${u.error ? `<div class="sub st-failed">${esc(u.error)}</div>` : ''}</div>`).join('') || '<div class="sub">Nothing uploaded yet.</div>';
+}
+
+// ---- conversations
+async function loadConvs() {
+  const list = await api('/api/conversations');
+  $('#convs').innerHTML = list.map(c => `<div class="item conv ${c.id === convId ? 'active' : ''}" data-id="${esc(c.id)}"><div class="name">${esc(c.title)}</div></div>`).join('');
+  document.querySelectorAll('.conv').forEach(el => el.onclick = () => openConv(el.dataset.id));
+}
+async function openConv(id) {
+  const c = await api('/api/conversations/' + id);
+  convId = id; $('#msgs').innerHTML = '';
+  c.messages.forEach(m => addMsg(m.role, m.content, {trace_id: m.trace_id, tools: m.tools}));
+  setCost(c.usage); loadConvs();
+}
+function setCost(u) { $('#convCost').textContent = u ? `conversation cost: ${usd(u.cost_usd)} - ${u.turns} turns - ${(u.input_tokens + u.output_tokens).toLocaleString()} tokens` : 'conversation cost: -'; }
+function newChat() {
+  convId = null; setCost(null);
+  $('#msgs').innerHTML = `<div class="empty"><h3>Ask about your ads and your uploads</h3><ul>
+    <li>What are the main rules in the brand guide I uploaded?</li><li>Which five ads had the best ROAS last month?</li>
+    <li>Do the hooks of our five highest-CTR ads follow the brand guide?</li></ul></div>`;
+  loadConvs();
+}
+
+// ---- chat
+function addMsg(role, content, meta = {}) {
+  document.querySelector('.empty')?.remove();
+  const el = document.createElement('div'); el.className = 'msg ' + role + (meta.error ? ' error' : '');
+  el.innerHTML = role === 'assistant' && !meta.error ? md(content) : esc(content);
+  if (role === 'assistant' && meta.trace_id) {
+    const m = document.createElement('div'); m.className = 'meta';
+    const u = meta.usage;
+    const tools = (meta.tools || []).length ? 'tools: ' + [...new Set(meta.tools)].join(', ') : 'no tools';
+    m.innerHTML = `<span class="chip">${esc(tools)}</span>` + (u ? `<span class="chip">${((u.latency_ms || 0) / 1000).toFixed(1)}s</span><span class="chip">${(u.input_tokens + u.output_tokens).toLocaleString()} tokens</span><span class="chip">${usd(u.cost_usd)}</span>` : '');
+    const b = document.createElement('button'); b.textContent = 'View trace'; b.onclick = () => showTrace(meta.trace_id); m.appendChild(b);
+    el.appendChild(m);
+  }
+  $('#msgs').appendChild(el); $('#msgs').scrollTop = 1e9; return el;
+}
+async function send(text) {
+  if (busy || !text.trim()) return; busy = true; $('#send').disabled = true;
+  addMsg('user', text); $('#input').value = ''; resize();
+  const pending = addMsg('assistant', 'Thinking...');
+  try {
+    const r = await api('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: text, conversation_id: convId})});
+    convId = r.conversation_id; pending.remove();
+    addMsg('assistant', r.answer, {trace_id: r.trace_id, usage: r.usage, tools: r.tool_calls.map(c => c.name)});
+    setCost(r.conversation_usage); loadConvs();
+  } catch (e) { pending.remove(); addMsg('assistant', e.message, {error: true}); }
+  busy = false; $('#send').disabled = false; $('#input').focus();
+}
+$('#form').onsubmit = e => { e.preventDefault(); send($('#input').value); };
+$('#input').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('#input').value); } };
+const resize = () => { const t = $('#input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; };
+$('#input').oninput = resize; $('#newChat').onclick = newChat;
+
+// ---- trace viewer
+async function showTrace(id) {
+  const t = await api('/api/traces/' + id);
+  $('#traceTitle').textContent = `${t.name} - ${t.status}`;
+  const T = t.totals;
+  $('#traceTotals').textContent = `${(t.latency_ms / 1000).toFixed(2)}s - ${T.llm_calls} LLM calls - ${T.tool_calls} tool calls - ${T.input_tokens} in / ${T.output_tokens} out tokens - ${usd(T.cost_usd)} - ${id}`;
+  const kids = {}; t.spans.forEach(s => (kids[s.parent_id || 'root'] ||= []).push(s));
+  const ids = new Set(t.spans.map(s => s.id));
+  const roots = t.spans.filter(s => !s.parent_id || !ids.has(s.parent_id));
+  const pre = (label, v) => v ? `<div class="m">${label}</div><pre>${esc(v)}</pre>` : '';
+  const render = s => {
+    const bits = [`${s.latency_ms.toFixed(0)}ms`];
+    if (s.input_tokens || s.output_tokens) bits.push(`${s.input_tokens}/${s.output_tokens} tok`);
+    if (s.cost_usd) bits.push(usd(s.cost_usd));
+    return `<details class="span" ${s.kind === 'turn' || s.kind === 'upload' || s.kind === 'graph' ? 'open' : ''}><summary><span class="badge ${s.status === 'error' ? 'error' : s.kind}">${s.kind}</span>${esc(s.name)}<span class="m">${bits.join(' - ')}</span></summary>
+      ${s.error ? `<pre style="color:var(--err)">${esc(s.error)}</pre>` : ''}${pre('input', s.input)}${pre('output', s.output)}
+      ${Object.keys(s.meta || {}).length ? `<div class="m">meta: ${esc(JSON.stringify(s.meta))}</div>` : ''}
+      ${(kids[s.id] || []).map(render).join('')}</details>`;
+  };
+  $('#traceBody').innerHTML = roots.map(render).join(''); $('#traceDlg').showModal();
+}
+$('#closeTrace').onclick = () => $('#traceDlg').close();
+
+// ---- boot
+(async () => {
+  try { const h = await api('/api/health'); $('#model').textContent = h.llm_model; if (!h.api_key_configured) addMsg('assistant', 'GOOGLE_API_KEY is not set on the server. Add it to .env and restart.', {error: true}); } catch {}
+  newChat(); loadUploads(); setInterval(loadUploads, 2000);
+})();
+</script>
+</body>
+</html>

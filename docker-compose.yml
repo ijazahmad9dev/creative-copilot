@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data      # SQLite DBs (ads, uploads, traces, conversation checkpoints) + uploaded files
+    restart: unless-stopped

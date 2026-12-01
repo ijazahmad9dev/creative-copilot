@@ -1,0 +1,22 @@
+# Noor Atelier - Brand Voice and Advertising Guide (v3.1)
+Internal document. Applies to every paid and organic ad, in every format.
+## 1. Voice and tone
+Rule 1.1 Speak to the customer as "you". Use warm, direct, plain language and avoid jargon.
+Rule 1.2 Never write whole words in ALL CAPS. The brand name and standard acronyms are the only exceptions.
+Rule 1.3 No exclamation marks in hooks or headlines. Body copy may use one exclamation mark at most.
+Rule 1.4 Hooks must be 10 words or fewer. Open with a customer situation, a question or an observation.
+Rule 1.5 No emojis in hooks, headlines or calls to action. Emojis are allowed in organic social captions only.
+=== PAGE ===
+## 2. Claims and compliance
+Rule 2.1 No false urgency or scarcity. Phrases such as "last chance", "hurry" or "only 5 left" are banned unless the stock or time limit is real and has been verified by the Operations team.
+Rule 2.2 No superlatives or unverifiable claims. Words such as "best", "number one", "world's" and "guaranteed" are not allowed.
+Rule 2.3 No health or medical claims about any product. Never say a product cures, treats or heals anything.
+Rule 2.4 Never name or criticise competitors, and never imply that other brands are inferior.
+Rule 2.5 Testimonials must come from real customers who have given written consent.
+## 3. Calls to action
+Rule 3.1 Approved calls to action are "Shop now", "Learn more", "See the collection" and "Get started". Any other call to action needs written approval from the Brand team.
+Rule 3.2 Write calls to action in sentence case with no punctuation marks such as "!".
+## 4. Visual identity
+Rule 4.1 The logo sits bottom-right and is never smaller than 12 percent of the frame width.
+Rule 4.2 Palette: Sand (#E8DCC8), Ink (#1F2933) and Clay (#B5654A).
+Rule 4.3 In video ads the first 3 seconds must show the product or a real customer. Text-only openers are not allowed.
